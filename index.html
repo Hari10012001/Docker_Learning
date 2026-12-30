@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XO Arena</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #090d18;
+      color: #f5f7ff;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(104, 91, 255, .18), transparent 55%),
+        #090d18;
+    }
+
+    .game {
+      width: min(100%, 460px);
+      padding: 32px;
+      border: 1px solid #252b3d;
+      border-radius: 28px;
+      background: rgba(18, 23, 39, .92);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .38);
+    }
+
+    header { text-align: center; }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: #9b91ff;
+      font-size: .75rem;
+      font-weight: 800;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 8vw, 2.7rem);
+      letter-spacing: -.06em;
+    }
+
+    .subtitle {
+      margin: 8px 0 26px;
+      color: #929bb2;
+      font-size: .95rem;
+    }
+
+    .scores {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .score {
+      padding: 12px 8px;
+      border: 1px solid #272d41;
+      border-radius: 16px;
+      background: #141a2a;
+      text-align: center;
+    }
+
+    .score-label {
+      display: block;
+      margin-bottom: 4px;
+      color: #929bb2;
+      font-size: .75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .score-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .score-x .score-value { color: #63d8ff; }
+    .score-o .score-value { color: #ff77b7; }
+
+    .status {
+      min-height: 48px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+      padding: 10px 16px;
+      border: 1px solid #292f45;
+      border-radius: 14px;
+      background: #101626;
+      color: #dce2f5;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .status strong { color: #63d8ff; }
+    .status .o { color: #ff77b7; }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      aspect-ratio: 1;
+    }
+
+    .cell {
+      display: grid;
+      place-items: center;
+      border: 1px solid #2a3147;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #1a2032, #141a2a);
+      color: #f5f7ff;
+      font: inherit;
+      font-size: clamp(2.6rem, 14vw, 4rem);
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .16s ease, background .16s ease, border-color .16s ease;
+    }
+
+    .cell:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #6c63d9;
+      background: #202740;
+    }
+
+    .cell:focus-visible, .restart:focus-visible {
+      outline: 3px solid #a69eff;
+      outline-offset: 3px;
+    }
+
+    .cell:disabled { cursor: default; }
+    .cell.x { color: #63d8ff; }
+    .cell.o { color: #ff77b7; }
+
+    .cell.winner {
+      border-color: #8b83ff;
+      background: #29264f;
+      box-shadow: inset 0 0 24px rgba(139, 131, 255, .18);
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .restart {
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 12px;
+      background: #776df2;
+      color: white;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .16s ease, background .16s ease;
+    }
+
+    .restart:hover {
+      transform: translateY(-1px);
+      background: #8a81ff;
+    }
+
+    .hint {
+      margin: 18px 0 0;
+      color: #7f89a2;
+      font-size: .8rem;
+      text-align: center;
+    }
+
+    @media (max-width: 420px) {
+      .game { padding: 22px; border-radius: 22px; }
+      .board { gap: 8px; }
+      .cell { border-radius: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header>
+      <p class="eyebrow">Two-player classic</p>
+      <h1>XO Arena</h1>
+      <p class="subtitle">Three in a row takes the round.</p>
+    </header>
+
+    <section class="scores" aria-label="Scoreboard">
+      <div class="score score-x">
+        <span class="score-label">Player X</span>
+        <span class="score-value" id="scoreX">0</span>
+      </div>
+      <div class="score">
+        <span class="score-label">Draws</span>
+        <span class="score-value" id="scoreDraw">0</span>
+      </div>
+      <div class="score score-o">
+        <span class="score-label">Player O</span>
+        <span class="score-value" id="scoreO">0</span>
+      </div>
+    </section>
+
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="board" id="board" role="group" aria-label="Tic-tac-toe board"></div>
+
+    <div class="actions">
+      <button class="restart" id="restart" type="button">New round</button>
+    </div>
+    <p class="hint">Tip: use Tab and Enter to play with your keyboard.</p>
+  </main>
+
+  <script>
+    const winningLines = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    const boardElement = document.getElementById("board");
+    const statusElement = document.getElementById("status");
+    const scoreXElement = document.getElementById("scoreX");
+    const scoreOElement = document.getElementById("scoreO");
+    const scoreDrawElement = document.getElementById("scoreDraw");
+
+    let board;
+    let currentPlayer;
+    let gameOver;
+    let scores = { X: 0, O: 0, draw: 0 };
+
+    function getWinner() {
+      for (const line of winningLines) {
+        const [a, b, c] = line;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { player: board[a], line };
+        }
+      }
+
+      return board.every(Boolean) ? { player: "draw", line: [] } : null;
+    }
+
+    function updateStatus(message) {
+      statusElement.innerHTML = message;
+    }
+
+    function renderBoard(winningLine = []) {
+      boardElement.innerHTML = "";
+
+      board.forEach((value, index) => {
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "cell";
+        cell.textContent = value;
+        cell.setAttribute(
+          "aria-label",
+          value ? `Cell ${index + 1}: ${value}` : `Cell ${index + 1}: empty`
+        );
+        cell.disabled = Boolean(value) || gameOver;
+
+        if (value) cell.classList.add(value.toLowerCase());
+        if (winningLine.includes(index)) cell.classList.add("winner");
+
+        cell.addEventListener("click", () => play(index));
+        boardElement.appendChild(cell);
+      });
+    }
+
+    function play(index) {
+      if (gameOver || board[index]) return;
+
+      board[index] = currentPlayer;
+      const result = getWinner();
+
+      if (result) {
+        gameOver = true;
+
+        if (result.player === "draw") {
+          scores.draw++;
+          updateStatus("It's a draw! <strong>Well played.</strong>");
+        } else {
+          scores[result.player]++;
+          const markClass = result.player.toLowerCase();
+          updateStatus(`<span class="${markClass}">${result.player} wins!</span> 🎉`);
+        }
+
+        scoreXElement.textContent = scores.X;
+        scoreOElement.textContent = scores.O;
+        scoreDrawElement.textContent = scores.draw;
+        renderBoard(result.line);
+        return;
+      }
+
+      currentPlayer = currentPlayer === "X" ? "O" : "X";
+      const markClass = currentPlayer.toLowerCase();
+      updateStatus(`<span class="${markClass}">${currentPlayer}'s turn</span>`);
+      renderBoard();
+    }
+
+    function newRound() {
+      board = Array(9).fill("");
+      currentPlayer = "X";
+      gameOver = false;
+      updateStatus("<strong>X's turn</strong>");
+      renderBoard();
+    }
+
+    document.getElementById("restart").addEventListener("click", newRound);
+    newRound();
+  </script>
+</body>
+</html>
